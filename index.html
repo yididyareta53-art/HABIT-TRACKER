@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Habit Tracker</title>
+<style>
+  :root{
+    --bg:#0a0e0c;
+    --panel:#111613;
+    --panel-2:#151b18;
+    --line:#232b27;
+    --text:#e8ede9;
+    --dim:#7c8a82;
+    --accent:#39e28d;
+    --accent-dim:#1c6b47;
+    --danger:#e2586b;
+    --today:#ffd166;
+    --font-display:'Space Grotesk', 'Segoe UI', sans-serif;
+    --font-mono:'JetBrains Mono', 'Courier New', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(57,226,141,0.08), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-display);
+    -webkit-font-smoothing:antialiased;
+    padding:32px 20px 80px;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  .wrap{max-width:920px;margin:0 auto;}
+
+  header{margin-bottom:28px;}
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:8px;
+  }
+  h1{
+    font-size:clamp(28px,5vw,40px);
+    margin:0 0 6px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+  }
+  .sub{color:var(--dim);font-size:14px;margin:0;}
+
+  .statbar{
+    display:flex;gap:0;
+    border:1px solid var(--line);
+    border-radius:12px;
+    overflow:hidden;
+    margin:24px 0 28px;
+    background:var(--panel);
+  }
+  .stat{
+    flex:1;
+    padding:14px 16px;
+    border-right:1px solid var(--line);
+  }
+  .stat:last-child{border-right:none;}
+  .stat .num{font-family:var(--font-mono);font-size:22px;font-weight:700;color:var(--accent);}
+  .stat .lbl{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-top:2px;}
+
+  .setup{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px;
+    margin-bottom:24px;
+  }
+  .setup h2{margin:0 0 4px;font-size:16px;}
+  .setup p{margin:0 0 16px;color:var(--dim);font-size:13px;}
+  .habit-inputs{display:grid;gap:10px;margin-bottom:14px;}
+  .habit-inputs input{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:11px 13px;
+    color:var(--text);
+    font-family:var(--font-display);
+    font-size:14px;
+    outline:none;
+    transition:border-color .15s;
+  }
+  .habit-inputs input:focus{border-color:var(--accent-dim);}
+  .habit-inputs input::placeholder{color:#4a544e;}
+
+  button{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    font-weight:700;
+    cursor:pointer;
+    border:none;
+    border-radius:8px;
+    padding:11px 18px;
+    transition:opacity .15s, transform .1s;
+  }
+  button:active{transform:scale(.97);}
+  .btn-primary{background:var(--accent);color:#03150c;}
+  .btn-primary:hover{opacity:.88;}
+  .btn-ghost{background:transparent;color:var(--dim);border:1px solid var(--line);}
+  .btn-ghost:hover{color:var(--text);border-color:#3a4640;}
+
+  #trackerView{display:none;}
+
+  .board{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    overflow-x:auto;
+  }
+  table{border-collapse:collapse;width:100%;min-width:760px;}
+  thead th{
+    position:sticky;top:0;
+    background:var(--panel-2);
+    font-family:var(--font-mono);
+    font-weight:500;
+    font-size:11px;
+    color:var(--dim);
+    padding:8px 4px;
+    text-align:center;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  thead th.habit-col{
+    text-align:left;
+    padding:10px 14px;
+    position:sticky;left:0;
+    background:var(--panel-2);
+    z-index:2;
+    color:var(--text);
+    font-size:12px;
+  }
+  thead th.today-col{color:var(--today);}
+  tbody td{
+    text-align:center;
+    padding:4px 3px;
+    border-bottom:1px solid var(--line);
+  }
+  tbody tr:last-child td{border-bottom:none;}
+  td.habit-name{
+    text-align:left;
+    padding:10px 14px;
+    position:sticky;left:0;
+    background:var(--panel);
+    z-index:1;
+    font-size:13px;
+    font-weight:500;
+    white-space:nowrap;
+    border-right:1px solid var(--line);
+  }
+  .check{
+    width:22px;height:22px;
+    border-radius:6px;
+    border:1.5px solid var(--line);
+    background:var(--panel-2);
+    cursor:pointer;
+    display:inline-block;
+    transition:all .12s;
+    position:relative;
+  }
+  .check.future{cursor:not-allowed;opacity:.35;}
+  .check:not(.future):hover{border-color:var(--accent-dim);}
+  .check.done{
+    background:var(--accent);
+    border-color:var(--accent);
+  }
+  .check.done::after{
+    content:'';
+    position:absolute;top:50%;left:50%;
+    width:6px;height:10px;
+    border-right:2px solid #03150c;
+    border-bottom:2px solid #03150c;
+    transform:translate(-50%,-58%) rotate(45deg);
+  }
+  td.today-cell{background:rgba(255,209,102,0.05);}
+
+  .progress-cell{padding:10px 12px 10px 4px;text-align:right;white-space:nowrap;}
+  .progress-cell .pct{font-family:var(--font-mono);font-size:12px;color:var(--accent);}
+  .progress-cell .bar{
+    display:inline-block;
+    width:50px;height:4px;
+    background:var(--line);
+    border-radius:2px;
+    margin-left:8px;
+    overflow:hidden;
+    vertical-align:middle;
+  }
+  .progress-cell .bar-fill{height:100%;background:var(--accent);}
+
+  .footer-row{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-top:18px;flex-wrap:wrap;gap:10px;
+  }
+  .hint{font-size:12px;color:var(--dim);font-family:var(--font-mono);}
+  .today-badge{
+    font-family:var(--font-mono);
+    font-size:11px;color:var(--today);
+    border:1px solid rgba(255,209,102,0.3);
+    background:rgba(255,209,102,0.06);
+    padding:4px 10px;border-radius:20px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Local &middot; Offline &middot; 30-Day Cycle</div>
+    <h1>Habit Tracker</h1>
+    <p class="sub">Pick four habits. Tick them off day by day.</p>
+  </header>
+
+  <!-- SETUP VIEW -->
+  <div id="setupView" class="setup">
+    <h2>Set your 4 habits</h2>
+    <p>These lock in a 30-day grid starting today. You can reset anytime.</p>
+    <div class="habit-inputs">
+      <input type="text" id="h0" placeholder="Habit 1 — e.g. Morning meditation" maxlength="40">
+      <input type="text" id="h1" placeholder="Habit 2 — e.g. Exercise 30 min" maxlength="40">
+      <input type="text" id="h2" placeholder="Habit 3 — e.g. Read 30 min" maxlength="40">
+      <input type="text" id="h3" placeholder="Habit 4 — e.g. Drink 2L water" maxlength="40">
+    </div>
+    <button class="btn-primary" onclick="startTracker()">Start tracking</button>
+  </div>
+
+  <!-- TRACKER VIEW -->
+  <div id="trackerView">
+    <div class="statbar" id="statbar"></div>
+
+    <div class="board">
+      <table>
+        <thead>
+          <tr id="headRow"></tr>
+        </thead>
+        <tbody id="bodyRows"></tbody>
+      </table>
+    </div>
+
+    <div class="footer-row">
+      <span class="hint">Tap a square to check it off. Future days are locked.</span>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <span class="today-badge" id="todayBadge"></span>
+        <button class="btn-ghost" onclick="resetTracker()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'habitTrackerData_v1';
+const DAYS = 30;
+
+function loadData(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)); }catch(e){ return null; }
+}
+function saveData(data){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function dateKey(d){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function startTracker(){
+  const names = [0,1,2,3].map(i => document.getElementById('h'+i).value.trim());
+  if(names.some(n => !n)){
+    alert('Please fill in all 4 habits.');
+    return;
+  }
+  const startDate = new Date();
+  startDate.setHours(0,0,0,0);
+  const data = {
+    startDate: dateKey(startDate),
+    habits: names,
+    checks: {} // "habitIndex-dateKey": true
+  };
+  saveData(data);
+  render();
+}
+
+function resetTracker(){
+  if(confirm('Reset all habits and progress? This cannot be undone.')){
+    localStorage.removeItem(STORAGE_KEY);
+    render();
+  }
+}
+
+function toggleCheck(habitIdx, dKey, isFuture){
+  if(isFuture) return;
+  const data = loadData();
+  const key = habitIdx+'-'+dKey;
+  if(data.checks[key]) delete data.checks[key];
+  else data.checks[key] = true;
+  saveData(data);
+  render();
+}
+
+function render(){
+  const data = loadData();
+  const setupView = document.getElementById('setupView');
+  const trackerView = document.getElementById('trackerView');
+
+  if(!data){
+    setupView.style.display = 'block';
+    trackerView.style.display = 'none';
+    return;
+  }
+  setupView.style.display = 'none';
+  trackerView.style.display = 'block';
+
+  const start = new Date(data.startDate + 'T00:00:00');
+  const today = new Date();
+  today.setHours(0,0,0,0);
+
+  const dayList = [];
+  for(let i=0;i<DAYS;i++){
+    const d = new Date(start);
+    d.setDate(start.getDate()+i);
+    dayList.push(d);
+  }
+
+  const todayIdx = dayList.findIndex(d => dateKey(d) === dateKey(today));
+  document.getElementById('todayBadge').textContent =
+    'Day ' + (todayIdx>=0 ? todayIdx+1 : (today < start ? '—' : DAYS)) + ' of ' + DAYS +
+    '  ·  ' + today.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+
+  // Head row
+  const headRow = document.getElementById('headRow');
+  let headHtml = '<th class="habit-col">Habit</th>';
+  dayList.forEach((d,i) => {
+    const isToday = dateKey(d) === dateKey(today);
+    headHtml += `<th class="${isToday?'today-col':''}" title="${d.toDateString()}">${d.getDate()}</th>`;
+  });
+  headHtml += '<th style="text-align:right;padding-right:12px;">Progress</th>';
+  headRow.innerHTML = headHtml;
+
+  // Body rows
+  const bodyRows = document.getElementById('bodyRows');
+  let bodyHtml = '';
+  let totalChecks = 0, totalPossible = 0, currentStreakGlobal = 0;
+
+  data.habits.forEach((habit, hIdx) => {
+    let doneCount = 0;
+    let cellsHtml = '';
+    dayList.forEach((d,i) => {
+      const dKey = dateKey(d);
+      const isFuture = d > today;
+      const isToday = dateKey(d) === dateKey(today);
+      const isDone = !!data.checks[hIdx+'-'+dKey];
+      if(isDone) doneCount++;
+      if(!isFuture) totalPossible++;
+      if(isDone) totalChecks++;
+      cellsHtml += `<td class="${isToday?'today-cell':''}">
+        <span class="check ${isDone?'done':''} ${isFuture?'future':''}"
+              onclick="toggleCheck(${hIdx},'${dKey}',${isFuture})"></span>
+      </td>`;
+    });
+    const pct = Math.round((doneCount/DAYS)*100);
+    bodyHtml += `<tr>
+      <td class="habit-name">${escapeHtml(habit)}</td>
+      ${cellsHtml}
+      <td class="progress-cell">
+        <span class="pct">${pct}%</span>
+        <span class="bar"><span class="bar-fill" style="width:${pct}%"></span></span>
+      </td>
+    </tr>`;
+  });
+  bodyRows.innerHTML = bodyHtml;
+
+  // Stats
+  const daysElapsed = Math.min(Math.max(todayIdx+1,0), DAYS) || (today > dayList[DAYS-1] ? DAYS : 0);
+  const overallPct = totalPossible ? Math.round((totalChecks/totalPossible)*100) : 0;
+  const streak = computeStreak(data, dayList, today);
+
+  document.getElementById('statbar').innerHTML = `
+    <div class="stat"><div class="num">${overallPct}%</div><div class="lbl">Overall</div></div>
+    <div class="stat"><div class="num">${streak}</div><div class="lbl">Day Streak</div></div>
+    <div class="stat"><div class="num">${totalChecks}</div><div class="lbl">Checks Done</div></div>
+    <div class="stat"><div class="num">${data.habits.length}</div><div class="lbl">Active Habits</div></div>
+  `;
+}
+
+// A day counts toward the streak if ALL 4 habits were checked that day.
+function computeStreak(data, dayList, today){
+  let streak = 0;
+  for(let i=dayList.length-1;i>=0;i--){
+    const d = dayList[i];
+    if(d > today) continue;
+    const dKey = dateKey(d);
+    const allDone = data.habits.every((_,hIdx) => !!data.checks[hIdx+'-'+dKey]);
+    if(allDone) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+render();
+</script>
+</body>
+</html>
